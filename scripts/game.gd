@@ -10,7 +10,7 @@ signal finished(victory: bool, final_score: int)
 const PLAYER_X := 300.0
 const GRAVITY := 2200.0
 const GLIDE_GRAVITY := 700.0
-const JUMP_VY := -820.0
+const JUMP_VY := -1100.0
 const MAX_FALL := 1100.0
 const GLIDE_MAX_FALL := 220.0
 const DIAMOND_GAP := 250.0
@@ -63,13 +63,6 @@ func _ready() -> void:
 	knight = Knight.new()
 	knight.position = Vector2(PLAYER_X, player_y)
 	add_child(knight)
-
-	# Arbres du premier plan, dessines au-dessus du chevalier (profondeur).
-	var bg_front := FantasyBackground.new()
-	bg_front.layer_mode = "front_trees"
-	bg_front.scroll_speed = float(niveau["speed"])
-	bg_front.scroll_source = bg
-	add_child(bg_front)
 
 	fx = MagicFX.new()
 	add_child(fx)

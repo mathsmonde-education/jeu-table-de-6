@@ -6,11 +6,6 @@ extends Node2D
 
 var scroll_speed := 60.0
 var scroll_x := 0.0
-## "full" : decor complet. "front_trees" : uniquement les arbres du 1er plan,
-## a dessiner au-dessus du joueur pour un vrai effet de profondeur.
-var layer_mode := "full"
-## Si defini, scroll_x est synchronise sur cette instance (couches parallaxe).
-var scroll_source: FantasyBackground = null
 
 var _t := 0.0
 var _stars: Array = []
@@ -24,6 +19,8 @@ var _back_trees: Array = []
 var _front_trees: Array = []
 var _period_back := 0.0
 var _period_front := 0.0
+var _tex_mountain_far: Texture2D
+var _tex_mountain_near: Texture2D
 
 const SKY_STOPS := [
 	{"t": 0.0, "c": ThemeMM.VIOLET_NUIT},
@@ -35,7 +32,7 @@ const SKY_STOPS := [
 
 
 func _ready() -> void:
-	_rng.seed = 20261221 + (777 if layer_mode == "front_trees" else 0)
+	_rng.seed = 20261221
 	for i in 90:
 		_stars.append({
 			"x": _rng.randf() * ThemeMM.VIEW_W, "y": _rng.randf() * 380.0,
@@ -54,11 +51,13 @@ func _ready() -> void:
 		})
 	for i in 15:
 		_tree_textures.append(load("res://assets/arbres/arbre_%02d.png" % (i + 1)))
+	_tex_mountain_far = load("res://assets/montagnes/montagne_loin.png")
+	_tex_mountain_near = load("res://assets/montagnes/montagne_proche.png")
 
-	# Deuxieme plan : arbres plus petits, plus clairs, parallaxe lente.
-	# Bases legerement decalees en hauteur autour de la ligne de sol.
+	# Deuxieme plan : arbres plus petits, SOMBRES (plus sombres que les
+	# mountains), parallaxe intermediaire. Bases decalees en hauteur.
 	_period_back = ThemeMM.VIEW_W + 600.0
-	for i in 12:
+	for i in 20:
 		_back_trees.append({
 			"x": _rng.randf() * _period_back,
 			"tex": _rng.randi() % _tree_textures.size(),
@@ -66,9 +65,10 @@ func _ready() -> void:
 			"dy": _rng.randf_range(-5.0, 25.0),
 		})
 	# Premier plan : arbres plus grands, quasi noirs, parallaxe rapide,
-	# bases dans la colline a des hauteurs variees.
+	# bases variees dans la colline. Dessines dans le decor principal,
+	# donc DERRIERE le chevalier (node separe ajoute apres le background).
 	_period_front = ThemeMM.VIEW_W + 700.0
-	for i in 7:
+	for i in 12:
 		_front_trees.append({
 			"x": _rng.randf() * _period_front,
 			"tex": _rng.randi() % _tree_textures.size(),
@@ -79,10 +79,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if scroll_source != null:
-		scroll_x = scroll_source.scroll_x
-	else:
-		scroll_x += scroll_speed * delta
+	scroll_x += scroll_speed * delta
 	_dragon_x -= (40.0 + scroll_speed * 0.05) * delta
 	if _dragon_x < -150.0:
 		_dragon_x = ThemeMM.VIEW_W + 150.0
@@ -91,22 +88,24 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if layer_mode == "front_trees":
-		_draw_tree_layer(_front_trees, _period_front, 0.55, Color("#0f0a1e"),
-			ThemeMM.GROUND_Y + 6.0)
-		return
 	_draw_sky()
 	_draw_stars()
 	_draw_moon()
 	_draw_dragon()
 	_draw_clouds()
+	# Montagnes lointaines (parallaxe lente, basses pour ne pas cacher le volcan)
+	_draw_mountain_texture_layer(_tex_mountain_far, 0.10, ThemeMM.GROUND_Y - 45.0, 105.0)
 	_draw_volcanoes()
-	_draw_mountains()
-	# Arbres du deuxieme plan (derriere la colline)
-	_draw_tree_layer(_back_trees, _period_back, 0.25, Color("#41306e"),
+	# Montagnes proches (parallaxe plus rapide)
+	_draw_mountain_texture_layer(_tex_mountain_near, 0.26, ThemeMM.GROUND_Y - 2.0, 155.0)
+	# Arbres du deuxieme plan (derriere la colline, plus sombres que les pics)
+	_draw_tree_layer(_back_trees, _period_back, 0.38, Color("#2c1c52"),
 		ThemeMM.GROUND_Y - 2.0)
 	_draw_ground()
 	_draw_rocks()
+	# Arbres du premier plan (dans le decor principal : derriere le chevalier)
+	_draw_tree_layer(_front_trees, _period_front, 0.60, Color("#0f0a1e"),
+		ThemeMM.GROUND_Y + 6.0)
 
 
 # ---------- Ciel ----------
@@ -242,26 +241,28 @@ func _draw_volcano_at(x: float, base_y: float, s: float) -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-# ---------- Montagnes ----------
+# ---------- Montagnes (massif fourni, tuile parallaxe) ----------
 
-func _draw_mountains() -> void:
-	_draw_mountain_layer(0.18, ThemeMM.GROUND_Y - 60.0, Color("#2e1065"), 260.0, 340.0)
-	_draw_mountain_layer(0.32, ThemeMM.GROUND_Y - 20.0, ThemeMM.VIOLET_NUIT, 200.0, 260.0)
-
-
-func _draw_mountain_layer(parallax: float, base_y: float, color: Color, min_h: float, max_h: float) -> void:
-	var offset := fposmod(scroll_x * parallax, 400.0)
-	var points := PackedVector2Array()
-	points.append(Vector2(-50, base_y))
-	var x := -50.0
-	while x <= ThemeMM.VIEW_W + 50.0:
-		var seed_v := sin((x + offset) * 0.008) * 0.5 + sin((x + offset) * 0.021) * 0.5
-		var h := min_h + (seed_v * 0.5 + 0.5) * (max_h - min_h)
-		points.append(Vector2(x, base_y - h * 0.4))
-		points.append(Vector2(x + 40, base_y - h))
-		x += 80.0
-	points.append(Vector2(ThemeMM.VIEW_W + 50, base_y))
-	draw_colored_polygon(points, color)
+func _draw_mountain_texture_layer(tex: Texture2D, parallax: float, base_y: float, height: float) -> void:
+	if tex == null:
+		return
+	var s := height / tex.get_height()
+	var tw := tex.get_width() * s
+	var gap := 90.0
+	var period := tw + gap
+	var offset := fposmod(scroll_x * parallax, period)
+	var x := -offset - tw
+	var tile := 0
+	while x < ThemeMM.VIEW_W + tw:
+		# Flip horizontal alterne pour varier l'apparence des massifs
+		if tile % 2 == 0:
+			draw_set_transform(Vector2(x + tw, 0), 0.0, Vector2(-1, 1))
+			draw_texture_rect(tex, Rect2(0, base_y - height, tw, height), false)
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+		else:
+			draw_texture_rect(tex, Rect2(x, base_y - height, tw, height), false)
+		x += period
+		tile += 1
 
 
 # ---------- Arbres (sprites extraits du SVG fourni) ----------

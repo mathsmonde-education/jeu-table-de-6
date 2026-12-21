@@ -30,17 +30,23 @@ func _draw() -> void:
 	var running := on_ground
 	var bob := absf(sin(run_cycle)) * 4.0 if running else 0.0
 	var base := Transform2D(0.0, Vector2(0, -bob))
-	var leg_a := sin(run_cycle) * 0.9 if running else (0.5 if not on_ground else 0.0)
-	var leg_b := sin(run_cycle + PI) * 0.9 if running else (-0.3 if not on_ground else 0.0)
+	var leg_a := sin(run_cycle) * 0.9 if running else 0.0
+	var leg_b := sin(run_cycle + PI) * 0.9 if running else 0.0
 
 	# Jambe arriere
-	_draw_leg(base * Transform2D(leg_b * 0.5, Vector2(0, -45)), ThemeMM.ARMURE_FONCE, Color("#0f172a"))
+	if running:
+		_draw_leg(base * Transform2D(leg_b * 0.5, Vector2(0, -45)), ThemeMM.ARMURE_FONCE, Color("#0f172a"))
+	else:
+		_draw_leg_tucked(base * Transform2D(0.0, Vector2(0, -45)), ThemeMM.ARMURE_FONCE, Color("#0f172a"), true)
 	# Cape
 	_draw_cape(base)
 	# Corps
 	_draw_body(base)
 	# Jambe avant
-	_draw_leg(base * Transform2D(leg_a * 0.5, Vector2(0, -45)), ThemeMM.ARMURE, ThemeMM.ARMURE_FONCE)
+	if running:
+		_draw_leg(base * Transform2D(leg_a * 0.5, Vector2(0, -45)), ThemeMM.ARMURE, ThemeMM.ARMURE_FONCE)
+	else:
+		_draw_leg_tucked(base * Transform2D(0.0, Vector2(0, -45)), ThemeMM.ARMURE, ThemeMM.ARMURE_FONCE, false)
 	# Tete
 	_draw_head(base)
 	# Bras + epee magique
@@ -53,6 +59,18 @@ func _draw_leg(xform: Transform2D, color: Color, dark: Color) -> void:
 	draw_set_transform_matrix(xform)
 	draw_rect(Rect2(-7, 0, 14, 42), color)
 	draw_rect(Rect2(-9, 36, 18, 10), dark)
+
+
+func _draw_leg_tucked(xform: Transform2D, color: Color, dark: Color, back: bool) -> void:
+	# Posture de saut : cuisse vers l'avant, mollet replie sous le genou.
+	var thigh_angle := -0.85 if back else -1.15
+	var thigh := xform * Transform2D(thigh_angle, Vector2.ZERO)
+	draw_set_transform_matrix(thigh)
+	draw_rect(Rect2(-7, 0, 14, 26), color)
+	var shin := thigh * Transform2D(2.0, Vector2(0, 24))
+	draw_set_transform_matrix(shin)
+	draw_rect(Rect2(-6, 0, 12, 22), color.darkened(0.12))
+	draw_rect(Rect2(-8, 18, 16, 9), dark)
 
 
 func _draw_cape(base: Transform2D) -> void:
