@@ -1,0 +1,56 @@
+name: Exporter et publier le jeu (Web)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cloner le depot
+        uses: actions/checkout@v4
+
+      - name: Installer Godot et les modeles d'export
+        run: |
+          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -o -q /tmp/godot.zip -d /tmp/godot
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --version
+          curl -sL -o /tmp/tpl.tpz https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates" /tmp/tpl
+          unzip -o -q /tmp/tpl.tpz -d /tmp/tpl
+          mv /tmp/tpl/templates "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+
+      - name: Importer les ressources
+        run: /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --import
+
+      - name: Exporter pour le Web
+        run: |
+          mkdir -p build/web
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-release "Web" build/web/index.html
+
+      - name: Publier l'artefact Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build-web
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deployer sur GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
