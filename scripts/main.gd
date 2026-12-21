@@ -34,6 +34,11 @@ func _add_background(speed: float) -> void:
 	var bg := FantasyBackground.new()
 	bg.scroll_speed = speed
 	_screen.add_child(bg)
+	var bg_front := FantasyBackground.new()
+	bg_front.layer_mode = "front_trees"
+	bg_front.scroll_speed = speed
+	bg_front.scroll_source = bg
+	_screen.add_child(bg_front)
 	var veil := ColorRect.new()
 	veil.position = Vector2.ZERO
 	veil.size = Vector2(ThemeMM.VIEW_W, ThemeMM.VIEW_H)

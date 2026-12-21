@@ -6,15 +6,24 @@ extends Node2D
 
 var scroll_speed := 60.0
 var scroll_x := 0.0
+## "full" : decor complet. "front_trees" : uniquement les arbres du 1er plan,
+## a dessiner au-dessus du joueur pour un vrai effet de profondeur.
+var layer_mode := "full"
+## Si defini, scroll_x est synchronise sur cette instance (couches parallaxe).
+var scroll_source: FantasyBackground = null
 
 var _t := 0.0
 var _stars: Array = []
 var _clouds: Array = []
-var _trees: Array = []
 var _rocks: Array = []
 var _rng := RandomNumberGenerator.new()
 var _dragon_x := 900.0
 var _dragon_y := 160.0
+var _tree_textures: Array[Texture2D] = []
+var _back_trees: Array = []
+var _front_trees: Array = []
+var _period_back := 0.0
+var _period_front := 0.0
 
 const SKY_STOPS := [
 	{"t": 0.0, "c": ThemeMM.VIOLET_NUIT},
@@ -26,7 +35,7 @@ const SKY_STOPS := [
 
 
 func _ready() -> void:
-	_rng.seed = 20261221
+	_rng.seed = 20261221 + (777 if layer_mode == "front_trees" else 0)
 	for i in 90:
 		_stars.append({
 			"x": _rng.randf() * ThemeMM.VIEW_W, "y": _rng.randf() * 380.0,
@@ -38,21 +47,42 @@ func _ready() -> void:
 			"x": _rng.randf() * ThemeMM.VIEW_W * 2.0, "y": _rng.randf_range(60, 260),
 			"s": _rng.randf_range(0.6, 1.6), "speed": _rng.randf_range(0.05, 0.15),
 		})
-	for i in 14:
-		_trees.append({
-			"x": i * 170.0 + _rng.randf_range(-40, 40),
-			"s": _rng.randf_range(0.7, 1.4), "pine": _rng.randf() < 0.5,
-		})
 	for i in 20:
 		_rocks.append({
 			"x": i * 130.0 + _rng.randf_range(-30, 30),
 			"s": _rng.randf_range(0.5, 1.2), "bush": _rng.randf() < 0.5,
 		})
+	for i in 15:
+		_tree_textures.append(load("res://assets/arbres/arbre_%02d.png" % (i + 1)))
+
+	# Deuxieme plan : arbres plus petits, plus clairs, parallaxe lente.
+	# Bases legerement decalees en hauteur autour de la ligne de sol.
+	_period_back = ThemeMM.VIEW_W + 600.0
+	for i in 12:
+		_back_trees.append({
+			"x": _rng.randf() * _period_back,
+			"tex": _rng.randi() % _tree_textures.size(),
+			"s": _rng.randf_range(0.30, 0.55),
+			"dy": _rng.randf_range(-5.0, 25.0),
+		})
+	# Premier plan : arbres plus grands, quasi noirs, parallaxe rapide,
+	# bases dans la colline a des hauteurs variees.
+	_period_front = ThemeMM.VIEW_W + 700.0
+	for i in 7:
+		_front_trees.append({
+			"x": _rng.randf() * _period_front,
+			"tex": _rng.randi() % _tree_textures.size(),
+			"s": _rng.randf_range(0.65, 1.05),
+			"dy": _rng.randf_range(0.0, 35.0),
+		})
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	scroll_x += scroll_speed * delta
+	if scroll_source != null:
+		scroll_x = scroll_source.scroll_x
+	else:
+		scroll_x += scroll_speed * delta
 	_dragon_x -= (40.0 + scroll_speed * 0.05) * delta
 	if _dragon_x < -150.0:
 		_dragon_x = ThemeMM.VIEW_W + 150.0
@@ -61,6 +91,10 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if layer_mode == "front_trees":
+		_draw_tree_layer(_front_trees, _period_front, 0.55, Color("#0f0a1e"),
+			ThemeMM.GROUND_Y + 6.0)
+		return
 	_draw_sky()
 	_draw_stars()
 	_draw_moon()
@@ -68,7 +102,9 @@ func _draw() -> void:
 	_draw_clouds()
 	_draw_volcanoes()
 	_draw_mountains()
-	_draw_trees()
+	# Arbres du deuxieme plan (derriere la colline)
+	_draw_tree_layer(_back_trees, _period_back, 0.25, Color("#41306e"),
+		ThemeMM.GROUND_Y - 2.0)
 	_draw_ground()
 	_draw_rocks()
 
@@ -228,30 +264,18 @@ func _draw_mountain_layer(parallax: float, base_y: float, color: Color, min_h: f
 	draw_colored_polygon(points, color)
 
 
-# ---------- Arbres ----------
+# ---------- Arbres (sprites extraits du SVG fourni) ----------
 
-func _draw_trees() -> void:
-	var total := 14.0 * 170.0
-	for tr in _trees:
-		var x := fposmod(float(tr["x"]) - scroll_x * 0.5 + total, total) - 100.0
-		_draw_tree(Vector2(x, ThemeMM.GROUND_Y - 10.0), float(tr["s"]), bool(tr["pine"]))
-
-
-func _draw_tree(pos: Vector2, s: float, pine: bool) -> void:
-	draw_set_transform(pos, 0.0, Vector2(s, s))
-	if pine:
-		draw_rect(Rect2(-6, -60, 12, 60), ThemeMM.SILHOUETTE)
-		for i in 3:
-			var y := -60.0 - i * 40.0
-			var w := 50.0 - i * 12.0
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(-w, y), Vector2(0, y - 55), Vector2(w, y)]), ThemeMM.SILHOUETTE)
-	else:
-		draw_rect(Rect2(-8, -70, 16, 70), ThemeMM.SILHOUETTE)
-		draw_circle(Vector2(0, -90), 45, ThemeMM.SILHOUETTE)
-		draw_circle(Vector2(-30, -70), 32, ThemeMM.SILHOUETTE)
-		draw_circle(Vector2(30, -70), 32, ThemeMM.SILHOUETTE)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+func _draw_tree_layer(trees: Array, period: float, parallax: float, color: Color, base_y: float) -> void:
+	for t in trees:
+		var x := fposmod(float(t["x"]) - scroll_x * parallax, period) - 300.0
+		var tex: Texture2D = _tree_textures[int(t["tex"])]
+		var s := float(t["s"])
+		var size := tex.get_size() * s
+		if x < -size.x - 50.0 or x > ThemeMM.VIEW_W + 50.0:
+			continue
+		var pos := Vector2(x, base_y + float(t["dy"]) - size.y)
+		draw_texture_rect(tex, Rect2(pos, size), false, color)
 
 
 # ---------- Sol ----------

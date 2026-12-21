@@ -64,6 +64,13 @@ func _ready() -> void:
 	knight.position = Vector2(PLAYER_X, player_y)
 	add_child(knight)
 
+	# Arbres du premier plan, dessines au-dessus du chevalier (profondeur).
+	var bg_front := FantasyBackground.new()
+	bg_front.layer_mode = "front_trees"
+	bg_front.scroll_speed = float(niveau["speed"])
+	bg_front.scroll_source = bg
+	add_child(bg_front)
+
 	fx = MagicFX.new()
 	add_child(fx)
 
