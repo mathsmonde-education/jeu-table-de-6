@@ -26,6 +26,7 @@ func _make_root() -> void:
 	_screen = Control.new()
 	_screen.position = Vector2.ZERO
 	_screen.size = Vector2(ThemeMM.VIEW_W, ThemeMM.VIEW_H)
+	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_screen)
 
 
@@ -93,6 +94,7 @@ func _show_menu() -> void:
 	_panel = Control.new()
 	_panel.position = Vector2.ZERO
 	_panel.size = Vector2(ThemeMM.VIEW_W, ThemeMM.VIEW_H)
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(_panel)
 
 
