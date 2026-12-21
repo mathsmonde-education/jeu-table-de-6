@@ -1,8 +1,8 @@
 class_name FantasyBackground
 extends Node2D
 ## Decor heroic fantasy en parallaxe : ciel nocturne, etoiles, lune, dragon,
-## nuages, volcans en eruption, montagnes, arbres, colline et rochers.
-## Entièrement dessine proceduralement dans _draw().
+## nuages, volcans, montagnes, arbres, colline et rochers.
+## Sprites fournis integres, animations et particules procedurales.
 
 var scroll_speed := 60.0
 var scroll_x := 0.0
@@ -19,8 +19,14 @@ var _back_trees: Array = []
 var _front_trees: Array = []
 var _period_back := 0.0
 var _period_front := 0.0
+var _period_grass := 0.0
+var _grass: Array = []
 var _tex_mountain_far: Texture2D
 var _tex_mountain_near: Texture2D
+var _tex_moon: Texture2D
+var _tex_dragon: Texture2D
+var _tex_volcano: Texture2D
+var _cloud_textures: Array[Texture2D] = []
 
 const SKY_STOPS := [
 	{"t": 0.0, "c": ThemeMM.VIOLET_NUIT},
@@ -39,10 +45,11 @@ func _ready() -> void:
 			"r": _rng.randf_range(0.5, 2.0), "tw": _rng.randf() * TAU,
 			"speed": _rng.randf_range(0.01, 0.05),
 		})
-	for i in 7:
+	for i in 10:
 		_clouds.append({
 			"x": _rng.randf() * ThemeMM.VIEW_W * 2.0, "y": _rng.randf_range(60, 260),
-			"s": _rng.randf_range(0.6, 1.6), "speed": _rng.randf_range(0.05, 0.15),
+			"s": _rng.randf_range(0.35, 0.75), "speed": _rng.randf_range(0.05, 0.15),
+			"tex": i % 8,
 		})
 	for i in 20:
 		_rocks.append({
@@ -53,7 +60,22 @@ func _ready() -> void:
 		_tree_textures.append(load("res://assets/arbres/arbre_%02d.png" % (i + 1)))
 	_tex_mountain_far = load("res://assets/montagnes/montagne_loin.png")
 	_tex_mountain_near = load("res://assets/montagnes/montagne_proche.png")
+	_tex_moon = load("res://assets/decors/lune.png")
+	_tex_dragon = load("res://assets/decors/dragon.png")
+	_tex_volcano = load("res://assets/decors/volcan.png")
+	for i in 8:
+		_cloud_textures.append(load("res://assets/decors/nuage_%02d.png" % (i + 1)))
 
+	# Herbes : nombreux brins pointus de longueurs varyées, positions stables.
+	_period_grass = ThemeMM.VIEW_W + 400.0
+	for i in 220:
+		_grass.append({
+			"x": _rng.randf() * _period_grass,
+			"h": _rng.randf_range(6.0, 26.0),
+			"w": _rng.randf_range(1.5, 3.5),
+			"lean": _rng.randf_range(-4.0, 4.0),
+			"gold": _rng.randf() < 0.22,
+		})
 	# Deuxieme plan : arbres plus petits, SOMBRES (plus sombres que les
 	# mountains), parallaxe intermediaire. Bases decalees en hauteur.
 	_period_back = ThemeMM.VIEW_W + 600.0
@@ -93,11 +115,12 @@ func _draw() -> void:
 	_draw_moon()
 	_draw_dragon()
 	_draw_clouds()
-	# Montagnes lointaines (parallaxe lente, basses pour ne pas cacher le volcan)
-	_draw_mountain_texture_layer(_tex_mountain_far, 0.10, ThemeMM.GROUND_Y - 45.0, 105.0)
+	# Montagnes lointaines (parallaxe lente, grosses avec base basse)
+	_draw_mountain_texture_layer(_tex_mountain_far, 0.10, ThemeMM.GROUND_Y - 20.0, 160.0)
+	# Montagnes proches (parallaxe plus rapide, plus grosses encore)
+	_draw_mountain_texture_layer(_tex_mountain_near, 0.26, ThemeMM.GROUND_Y + 15.0, 240.0)
+	# Volcans dessines apres les montagnes pour rester visibles
 	_draw_volcanoes()
-	# Montagnes proches (parallaxe plus rapide)
-	_draw_mountain_texture_layer(_tex_mountain_near, 0.26, ThemeMM.GROUND_Y - 2.0, 155.0)
 	# Arbres du deuxieme plan (derriere la colline, plus sombres que les pics)
 	_draw_tree_layer(_back_trees, _period_back, 0.38, Color("#2c1c52"),
 		ThemeMM.GROUND_Y - 2.0)
@@ -136,60 +159,42 @@ func _draw_stars() -> void:
 		draw_circle(Vector2(x, float(s["y"])), float(s["r"]), Color(1, 1, 1, tw * 0.8))
 
 
-# ---------- Lune ----------
+# ---------- Lune (texture fournie + halo) ----------
 
 func _draw_moon() -> void:
 	var center := Vector2(1010, 180)
 	var r := 105.0
 	for i in 5:
 		var k := 1.0 + i * 0.28
-		draw_circle(center, r * k, Color(0.99, 0.74, 0.45, 0.10 / (i + 1)))
-	draw_circle(center, r, ThemeMM.LUNE)
-	draw_circle(center + Vector2(-30, -30), r * 0.75, Color("#fed7aa"))
-	var craters := [
-		{"o": Vector2(-35, -20), "r": 18.0}, {"o": Vector2(25, 15), "r": 24.0},
-		{"o": Vector2(10, -45), "r": 12.0}, {"o": Vector2(-15, 40), "r": 14.0},
-		{"o": Vector2(45, -25), "r": 10.0},
-	]
-	for c in craters:
-		draw_circle(center + (c["o"] as Vector2), float(c["r"]), Color(0.76, 0.47, 0.24, 0.35))
+		draw_circle(center, r * k, Color(0.75, 0.85, 1.0, 0.10 / (i + 1)))
+	if _tex_moon != null:
+		draw_texture_rect(_tex_moon, Rect2(center - Vector2(r, r), Vector2(r * 2, r * 2)), false)
 
 
-# ---------- Dragon ----------
+# ---------- Dragon (texture fournie, vole vers la gauche) ----------
 
 func _draw_dragon() -> void:
-	var flap := sin(_t * 8.0)
+	if _tex_dragon == null:
+		return
 	var bob := sin(_t * 2.0) * 18.0
-	draw_set_transform(Vector2(_dragon_x, _dragon_y + bob), 0.0, Vector2.ONE)
-	var dark := Color("#1a0a2a")
-	_ellipse(Vector2.ZERO, 26, 10, dark)
-	_ellipse(Vector2(24, -4), 10, 7, dark)
-	_poly([Vector2(-22, 0), Vector2(-45, -8 + flap * 4), Vector2(-58, 4),
-		Vector2(-45, 2), Vector2(-22, 4)], dark)
-	_poly([Vector2(-4, -4), Vector2(-20, -30 - flap * 14), Vector2(-34, -22 - flap * 10),
-		Vector2(-20, -10), Vector2(-4, 2)], dark)
-	_poly([Vector2(2, -4), Vector2(14, -28 - flap * 12), Vector2(26, -20 - flap * 8),
-		Vector2(14, -8), Vector2(2, 2)], dark)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var flap := 1.0 + 0.10 * sin(_t * 8.0)
+	var size := _tex_dragon.get_size() * 0.55
+	size.y *= flap
+	# Le dragon fourni est oriente vers la droite : flip pour voler a gauche.
+	draw_set_transform(Vector2(_dragon_x, _dragon_y + bob), 0.0, Vector2(-1, 1))
+	draw_texture_rect(_tex_dragon, Rect2(-size.x / 2.0, -size.y / 2.0, size.x, size.y), false)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-# ---------- Nuages ----------
+# ---------- Nuages (sprites fournis) ----------
 
 func _draw_clouds() -> void:
 	for c in _clouds:
 		var span := ThemeMM.VIEW_W + 400.0
 		var x := fposmod(float(c["x"]) - scroll_x * float(c["speed"]), span) - 200.0
-		_draw_cloud(Vector2(x, float(c["y"])), float(c["s"]))
-
-
-func _draw_cloud(pos: Vector2, s: float) -> void:
-	var col := Color(0.77, 0.71, 0.99, 0.45)
-	draw_set_transform(pos, 0.0, Vector2(s, s))
-	draw_circle(Vector2(-40, 0), 28, col)
-	draw_circle(Vector2(0, -12), 36, col)
-	draw_circle(Vector2(45, 0), 26, col)
-	draw_circle(Vector2(10, 10), 30, col)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var tex: Texture2D = _cloud_textures[int(c["tex"])]
+		var size := tex.get_size() * float(c["s"])
+		draw_texture_rect(tex, Rect2(x, float(c["y"]), size.x, size.y), false)
 
 
 # ---------- Volcans ----------
@@ -208,37 +213,23 @@ func _draw_volcanoes() -> void:
 
 
 func _draw_volcano_at(x: float, base_y: float, s: float) -> void:
-	draw_set_transform(Vector2(x, base_y), 0.0, Vector2(s, s))
-	# Montagne
-	var rock := PackedVector2Array([
-		Vector2(-190, 0), Vector2(-60, -290), Vector2(-30, -300),
-		Vector2(30, -300), Vector2(60, -290), Vector2(190, 0),
-	])
-	draw_colored_polygon(rock, ThemeMM.VIOLET_NUIT)
-	# Crestere et lave
-	_ellipse(Vector2(0, -298), 34, 10, Color("#2a0a4a"))
-	_ellipse(Vector2(0, -298), 26, 7, ThemeMM.ORANGE)
-	_ellipse(Vector2(0, -298), 14, 4, ThemeMM.OR)
-	# Coulee de lave
-	var lave := PackedVector2Array()
-	for i in 13:
-		var t := float(i) / 12.0
-		lave.append(Vector2(lerpf(-10, -110, t) + sin(t * 6.0) * 12.0, lerpf(-295, 0, t)))
-	draw_polyline(lave, Color("#ea580c"), 5.0, true)
-	draw_polyline(lave, ThemeMM.OR, 2.0, true)
-	# Eruption
+	if _tex_volcano == null:
+		return
+	var size := _tex_volcano.get_size() * s
+	# Base du volcan alignee sur base_y
+	draw_texture_rect(_tex_volcano, Rect2(x - size.x / 2.0, base_y - size.y, size.x, size.y), false)
+	# Eruption et fumee procedurales au sommet (cratere en haut de la texture)
+	var crater := Vector2(x, base_y - size.y * 0.93)
 	for i in 14:
 		var pt := fposmod(_t * 0.6 + i * 0.37, 1.0)
-		var px := sin(i * 12.9) * 30.0 * pt
-		var py := -300.0 - pt * 180.0
+		var px := crater.x + sin(i * 12.9) * 30.0 * pt * s
+		var py := crater.y - pt * 180.0 * s
 		var col := ThemeMM.OR if i % 3 == 0 else (ThemeMM.ORANGE if i % 3 == 1 else ThemeMM.VIOLET_PALE)
-		draw_circle(Vector2(px, py), 4.0 * (1.0 - pt * 0.5), Color(col, 1.0 - pt))
-	# Fumee
+		draw_circle(Vector2(px, py), 4.0 * (1.0 - pt * 0.5) * s, Color(col, 1.0 - pt))
 	for i in 5:
 		var pt := fposmod(_t * 0.25 + i * 0.2, 1.0)
-		draw_circle(Vector2(sin(i * 7.0 + _t) * 40.0 * pt, -320.0 - pt * 200.0),
-			30.0 + pt * 50.0, Color(0.30, 0.11, 0.58, (1.0 - pt) * 0.25))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_circle(Vector2(crater.x + sin(i * 7.0 + _t) * 40.0 * pt * s, crater.y - 20.0 * s - pt * 200.0 * s),
+			(30.0 + pt * 50.0) * s, Color(0.30, 0.11, 0.58, (1.0 - pt) * 0.25))
 
 
 # ---------- Montagnes (massif fourni, tuile parallaxe) ----------
@@ -283,23 +274,23 @@ func _draw_tree_layer(trees: Array, period: float, parallax: float, color: Color
 
 func _draw_ground() -> void:
 	draw_rect(Rect2(0, ThemeMM.GROUND_Y, ThemeMM.VIEW_W, ThemeMM.VIEW_H - ThemeMM.GROUND_Y), ThemeMM.SOL)
-	var offset := fposmod(scroll_x, 24.0)
-	var grass := PackedVector2Array()
-	var gold := PackedVector2Array()
-	var x := -24.0
-	while x < ThemeMM.VIEW_W + 24.0:
-		var h := 8.0 + sin((x + offset) * 0.3) * 4.0
-		grass.append(Vector2(x - offset, ThemeMM.GROUND_Y))
-		grass.append(Vector2(x - offset + 4, ThemeMM.GROUND_Y - h))
-		var h2 := 14.0 + sin((x + offset) * 0.2) * 6.0
-		gold.append(Vector2(x - offset + 12, ThemeMM.GROUND_Y))
-		gold.append(Vector2(x - offset + 16, ThemeMM.GROUND_Y - h2))
-		x += 24.0
-	# Segments independants : on dessine ligne par ligne
-	for i in range(0, grass.size(), 2):
-		draw_line(grass[i], grass[i + 1], Color("#3b0764"), 3.0, true)
-	for i in range(0, gold.size(), 2):
-		draw_line(gold[i], gold[i + 1], Color(0.98, 0.75, 0.16, 0.25), 2.0, true)
+	_draw_grass()
+
+
+func _draw_grass() -> void:
+	# Brins d'herbe en triangles pointus, longueurs et inclinaisons variees.
+	for g in _grass:
+		var x := fposmod(float(g["x"]) - scroll_x, _period_grass) - 100.0
+		if x < -20.0 or x > ThemeMM.VIEW_W + 20.0:
+			continue
+		var h := float(g["h"])
+		var w := float(g["w"])
+		var tip := Vector2(x + float(g["lean"]), ThemeMM.GROUND_Y - h)
+		var col := Color(0.98, 0.75, 0.16, 0.35) if bool(g["gold"]) else Color("#3b0764")
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x - w, ThemeMM.GROUND_Y + 2.0),
+			Vector2(x + w, ThemeMM.GROUND_Y + 2.0),
+			tip]), col)
 
 
 # ---------- Rochers et buissons ----------
@@ -325,17 +316,3 @@ func _draw_rocks() -> void:
 				Vector2(-14, -16), Vector2(0, -22), Vector2(4, -12)]),
 				Color(0.66, 0.33, 0.97, 0.25))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-# ---------- Helpers ----------
-
-func _ellipse(center: Vector2, rx: float, ry: float, color: Color) -> void:
-	var points := PackedVector2Array()
-	for i in 32:
-		var a := TAU * float(i) / 32.0
-		points.append(center + Vector2(cos(a) * rx, sin(a) * ry))
-	draw_colored_polygon(points, color)
-
-
-func _poly(points: Array, color: Color) -> void:
-	draw_colored_polygon(PackedVector2Array(points), color)

@@ -13,7 +13,7 @@ const GLIDE_GRAVITY := 700.0
 const JUMP_VY := -1100.0
 const MAX_FALL := 1100.0
 const GLIDE_MAX_FALL := 220.0
-const DIAMOND_GAP := 250.0
+const DIAMOND_GAP := 300.0
 const FLOAT_Y := ThemeMM.GROUND_Y - 90.0
 
 var niveau_index := 0
@@ -40,7 +40,7 @@ var hud: GameHUD
 var diamonds: Array[AnswerDiamond] = []
 var current_question: Dictionary = {}
 var wave_active := false
-var spawn_timer := 1.2
+var spawn_timer := 0.8
 
 var _trail_timer := 0.0
 var _shake := 0.0
@@ -191,7 +191,7 @@ func _update_waves(delta: float) -> void:
 func _spawn_wave() -> void:
 	current_question = QuizMM.generate(niveau)
 	wave_active = true
-	var start_x := ThemeMM.VIEW_W + 120.0
+	var start_x := ThemeMM.VIEW_W + 80.0
 	var answers: Array = current_question["answers"]
 	for i in answers.size():
 		var d := AnswerDiamond.new()

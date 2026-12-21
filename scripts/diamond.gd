@@ -10,15 +10,17 @@ var spawn_t := 0.0
 
 var _t := 0.0
 var _phase := 0.0
+var _tex: Texture2D
 
 
 func _ready() -> void:
 	_phase = randf() * TAU
+	_tex = load("res://assets/decors/diamant.png")
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	spawn_t = minf(1.0, spawn_t + delta * 3.0)
+	spawn_t = minf(1.0, spawn_t + delta * 5.0)
 	queue_redraw()
 
 
@@ -30,41 +32,25 @@ func _draw() -> void:
 
 	# Halo magique (cercles concentriques)
 	for i in 4:
-		draw_circle(Vector2.ZERO, size * (1.3 + i * 0.22),
+		draw_circle(Vector2(0, 8), size * (1.3 + i * 0.22),
 			Color(0.66, 0.33, 0.97, 0.10 / (i + 1)))
 
-	# Diamant
-	var pts := PackedVector2Array([
-		Vector2(0, -size), Vector2(size * 0.75, -size * 0.3),
-		Vector2(size * 0.75, size * 0.3), Vector2(0, size),
-		Vector2(-size * 0.75, size * 0.3), Vector2(-size * 0.75, -size * 0.3),
-	])
-	draw_colored_polygon(pts, ThemeMM.VIOLET_CLAIR)
-	# Moitie sombre pour le volume
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(0, -size), Vector2(0, size),
-		Vector2(-size * 0.75, size * 0.3), Vector2(-size * 0.75, -size * 0.3),
-	]), Color("#6b21a8"))
-	# Facettes
-	draw_polyline(PackedVector2Array([
-		Vector2(0, -size), Vector2(0, size)]), Color(1, 1, 1, 0.5), 1.5, true)
-	draw_line(Vector2(-size * 0.75, -size * 0.3), Vector2(size * 0.75, -size * 0.3),
-		Color(1, 1, 1, 0.5), 1.5, true)
-	draw_line(Vector2(-size * 0.75, size * 0.3), Vector2(size * 0.75, size * 0.3),
-		Color(1, 1, 1, 0.5), 1.5, true)
-	# Reflet
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-size * 0.4, -size * 0.55), Vector2(-size * 0.1, -size * 0.75),
-		Vector2(-size * 0.05, -size * 0.35)]), Color(1, 1, 1, 0.4))
+	# Diamant fourni (texture avec etincelles en haut, corps en bas)
+	if _tex != null:
+		var tex_size := _tex.get_size()
+		var draw_h := size * 2.8
+		var draw_w := tex_size.x / tex_size.y * draw_h
+		var img_y := 8.0 - draw_h * 0.63
+		draw_texture_rect(_tex, Rect2(-draw_w / 2.0, img_y, draw_w, draw_h), false)
 
-	# Texte de la reponse
+	# Texte de la reponse, centre sur le corps du diamant
 	var font := ThemeMM.FONT_TITRE
 	var txt := str(answer)
-	var fs := 30
+	var fs := 28
 	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_string_outline(font, Vector2(-w / 2.0, 10), txt,
+	draw_string_outline(font, Vector2(-w / 2.0, 20), txt,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.8))
-	draw_string(font, Vector2(-w / 2.0, 10), txt,
+	draw_string(font, Vector2(-w / 2.0, 20), txt,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ThemeMM.BLANC)
 
 	draw_set_transform_matrix(Transform2D.IDENTITY)
