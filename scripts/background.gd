@@ -27,6 +27,7 @@ var _tex_moon: Texture2D
 var _tex_dragon: Texture2D
 var _tex_volcano: Texture2D
 var _cloud_textures: Array[Texture2D] = []
+var _rock_textures: Array[Texture2D] = []
 
 const SKY_STOPS := [
 	{"t": 0.0, "c": ThemeMM.VIOLET_NUIT},
@@ -54,7 +55,8 @@ func _ready() -> void:
 	for i in 20:
 		_rocks.append({
 			"x": i * 130.0 + _rng.randf_range(-30, 30),
-			"s": _rng.randf_range(0.5, 1.2), "bush": _rng.randf() < 0.5,
+			"s": _rng.randf_range(0.25, 0.5),
+			"tex": _rng.randi() % 9,
 		})
 	for i in 15:
 		_tree_textures.append(load("res://assets/arbres/arbre_%02d.png" % (i + 1)))
@@ -65,6 +67,8 @@ func _ready() -> void:
 	_tex_volcano = load("res://assets/decors/volcan.png")
 	for i in 8:
 		_cloud_textures.append(load("res://assets/decors/nuage_%02d.png" % (i + 1)))
+	for i in 9:
+		_rock_textures.append(load("res://assets/decors/rocher_%02d.png" % (i + 1)))
 
 	# Herbes : nombreux brins pointus de longueurs varyées, positions stables.
 	_period_grass = ThemeMM.VIEW_W + 400.0
@@ -115,10 +119,10 @@ func _draw() -> void:
 	_draw_moon()
 	_draw_dragon()
 	_draw_clouds()
-	# Montagnes lointaines (parallaxe lente, grosses avec base basse)
-	_draw_mountain_texture_layer(_tex_mountain_far, 0.10, ThemeMM.GROUND_Y - 20.0, 160.0)
-	# Montagnes proches (parallaxe plus rapide, plus grosses encore)
-	_draw_mountain_texture_layer(_tex_mountain_near, 0.26, ThemeMM.GROUND_Y + 15.0, 240.0)
+	# Montagnes lointaines (parallaxe tres lente, grosses avec base basse)
+	_draw_mountain_texture_layer(_tex_mountain_far, 0.05, ThemeMM.GROUND_Y - 20.0, 160.0)
+	# Montagnes proches (parallaxe reduite)
+	_draw_mountain_texture_layer(_tex_mountain_near, 0.12, ThemeMM.GROUND_Y + 15.0, 240.0)
 	# Volcans dessines apres les montagnes pour rester visibles
 	_draw_volcanoes()
 	# Arbres du deuxieme plan (derriere la colline, plus sombres que les pics)
@@ -293,26 +297,14 @@ func _draw_grass() -> void:
 			tip]), col)
 
 
-# ---------- Rochers et buissons ----------
+# ---------- Rochers (sprites fournis) ----------
 
 func _draw_rocks() -> void:
 	var total := 20.0 * 130.0
 	for r in _rocks:
 		var x := fposmod(float(r["x"]) - scroll_x + total, total) - 80.0
-		var pos := Vector2(x, ThemeMM.GROUND_Y)
-		var s := float(r["s"])
-		if bool(r["bush"]):
-			draw_set_transform(pos, 0.0, Vector2(s, s))
-			var bush_col := Color("#14202e")
-			draw_circle(Vector2(-10, -8), 12, bush_col)
-			draw_circle(Vector2(6, -12), 14, bush_col)
-			draw_circle(Vector2(16, -6), 10, bush_col)
-		else:
-			draw_set_transform(pos, 0.0, Vector2(s, s))
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(-20, 0), Vector2(-14, -16), Vector2(0, -22),
-				Vector2(14, -14), Vector2(20, 0)]), Color("#2a1a3e"))
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(-14, -16), Vector2(0, -22), Vector2(4, -12)]),
-				Color(0.66, 0.33, 0.97, 0.25))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var tex: Texture2D = _rock_textures[int(r["tex"])]
+		var size := tex.get_size() * float(r["s"])
+		if x < -size.x or x > ThemeMM.VIEW_W + 20.0:
+			continue
+		draw_texture_rect(tex, Rect2(x, ThemeMM.GROUND_Y + 4.0 - size.y, size.x, size.y), false)

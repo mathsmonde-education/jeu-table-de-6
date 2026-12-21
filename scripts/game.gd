@@ -40,7 +40,7 @@ var hud: GameHUD
 var diamonds: Array[AnswerDiamond] = []
 var current_question: Dictionary = {}
 var wave_active := false
-var spawn_timer := 0.8
+var spawn_timer := 0.5
 
 var _trail_timer := 0.0
 var _shake := 0.0
@@ -228,7 +228,7 @@ func _update_diamonds(delta: float) -> void:
 
 
 func _collides(d: AnswerDiamond) -> bool:
-	var center := Vector2(PLAYER_X, player_y - 46.0)
+	var center := Vector2(PLAYER_X, player_y - 60.0)
 	var hit := d.size + 30.0
 	return absf(d.position.x - center.x) < hit and absf(d.position.y - center.y) < hit + 20.0
 

@@ -38,21 +38,21 @@ const NIVEAUX := [
 	{
 		"nom": "Niveau 1 - Initiation",
 		"min": 1, "max": 5,
-		"speed": 280.0, "spawn": 2.6, "questions": 8, "lives": 3, "diamond_speed": 255.0,
+		"speed": 280.0, "spawn": 1.4, "questions": 8, "lives": 3, "diamond_speed": 255.0,
 	},
 	{
 		"nom": "Niveau 2 - Aventure",
 		"min": 1, "max": 8,
-		"speed": 330.0, "spawn": 2.3, "questions": 10, "lives": 3, "diamond_speed": 290.0,
+		"speed": 330.0, "spawn": 1.2, "questions": 10, "lives": 3, "diamond_speed": 290.0,
 	},
 	{
 		"nom": "Niveau 3 - Chevalier",
 		"min": 1, "max": 10,
-		"speed": 380.0, "spawn": 2.0, "questions": 12, "lives": 3, "diamond_speed": 320.0,
+		"speed": 380.0, "spawn": 1.0, "questions": 12, "lives": 3, "diamond_speed": 320.0,
 	},
 	{
 		"nom": "Niveau 4 - Legendaire",
 		"min": 1, "max": 10,
-		"speed": 440.0, "spawn": 1.7, "questions": 15, "lives": 2, "diamond_speed": 370.0,
+		"speed": 440.0, "spawn": 0.9, "questions": 15, "lives": 2, "diamond_speed": 370.0,
 	},
 ]

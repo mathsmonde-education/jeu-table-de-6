@@ -30,7 +30,6 @@ func _draw() -> void:
 	_text("SCORE", Vector2(120, 52), 30, ThemeMM.OR, Color(0, 0, 0, 0.8), 5, false)
 	_text("%06d" % score, Vector2(120, 92), 36, ThemeMM.BLANC, Color(0, 0, 0, 0.8), 5, false)
 
-	_draw_center_score()
 	_draw_lives()
 
 	if question_text != "":
@@ -51,32 +50,16 @@ func _draw_badge(center: Vector2) -> void:
 	_text("6", center + Vector2(0, 12), 36, ThemeMM.BLANC, Color("#92400e"), 4, true)
 
 
-func _draw_center_score() -> void:
-	var center := Vector2(ThemeMM.VIEW_W / 2.0, 46)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.12, 0.04, 0.24, 0.75)
-	style.set_border_width_all(2)
-	style.border_color = ThemeMM.VIOLET_CLAIR
-	style.set_corner_radius_all(12)
-	draw_style_box(style, Rect2(center - Vector2(140, 26), Vector2(280, 52)))
-	_draw_gem(center + Vector2(-118, 0), ThemeMM.CYAN)
-	_draw_gem(center + Vector2(118, 0), ThemeMM.ROSE)
-	_text("SCORE", center + Vector2(0, -4), 20, ThemeMM.OR, Color(0, 0, 0, 0.8), 4, true)
-	_text(str(score), center + Vector2(0, 22), 26, ThemeMM.BLANC, Color(0, 0, 0, 0.8), 4, true)
-
-
-func _draw_gem(center: Vector2, color: Color) -> void:
-	draw_circle(center, 12, Color(color, 0.25))
-	draw_colored_polygon(PackedVector2Array([
-		center + Vector2(0, -8), center + Vector2(7, 0),
-		center + Vector2(0, 8), center + Vector2(-7, 0)]), color)
-
-
 func _draw_lives() -> void:
-	_text("VIES", Vector2(ThemeMM.VIEW_W - 70, 70), 30, ThemeMM.OR, Color(0, 0, 0, 0.8), 5, false)
+	# Coeurs alignes a droite ; le mot VIES est juste a leur gauche.
+	var right := ThemeMM.VIEW_W - 40.0
 	for i in max_lives:
-		var pos := Vector2(ThemeMM.VIEW_W - 180 - i * 46, 60)
+		var pos := Vector2(right - i * 46.0, 60)
 		_heart(pos, 17.0, i < lives)
+	var leftmost := right - (max_lives - 1) * 46.0 - 24.0
+	var font := ThemeMM.FONT_UI
+	var w := font.get_string_size("VIES", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	_text("VIES", Vector2(leftmost - w - 16.0, 70), 30, ThemeMM.OR, Color(0, 0, 0, 0.8), 5, false)
 
 
 func _heart(center: Vector2, s: float, full: bool) -> void:
