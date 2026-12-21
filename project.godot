@@ -1,0 +1,32 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Table de 6 - Maths Monde"
+config/description="Jeu runner heroic fantasy pour apprendre la table de 6. Cours, saute par-dessus les mauvaises reponses et rentre dans la bonne. Couleurs et univers de la chaine Maths Monde."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.4", "Mobile")
+config/icon="res://icon.svg"
+
+[autoload]
+
+Audio="*res://scripts/audio_mm.gd"
+Store="*res://scripts/storage.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.0392157, 0.0196078, 0.0941176, 1)
