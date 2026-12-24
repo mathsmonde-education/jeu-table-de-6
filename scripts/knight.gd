@@ -12,7 +12,12 @@ var air_phase := 0
 var _anim_t := 0.0
 var _frames: Array[Texture2D] = []
 
-const SPRITE_H := 155.0
+## Cadrage original des fichiers (794x1123) utilise tel quel.
+## Positionnement vertical cale sur les pieds de la frame de reference.
+const CHAR_H := 140.0
+const REF_BBOX_H := 795.0
+const PIED_REF_Y := 955.0
+const PIED_OFFSET := 8.0
 const RUN_FPS := 12.0
 
 
@@ -46,10 +51,13 @@ func _draw() -> void:
 	var shadow_alpha := 0.35 * clampf(1.0 - (ThemeMM.GROUND_Y - position.y) / 400.0, 0.25, 1.0)
 	_ellipse(Vector2(0, ground_local), 26, 7, Color(0, 0, 0, shadow_alpha))
 
-	# Echelle fixe (meme cadre pour toutes les frames), pieds alignes en bas
-	var s := SPRITE_H / tex.get_height()
-	var draw_size := tex.get_size() * s
-	draw_texture_rect(tex, Rect2(-draw_size.x / 2.0, -draw_size.y, draw_size.x, draw_size.y), false)
+	# Cadrage original des fichiers, echelle fixe pour toutes les frames.
+	# Les pieds (repere vertical commun) sont poses sur le sol, legerement
+	# enfonces dans l'herbe (PIED_OFFSET).
+	var s := CHAR_H / REF_BBOX_H
+	var img_size := tex.get_size() * s
+	var pos := Vector2(-img_size.x / 2.0, PIED_OFFSET - PIED_REF_Y * s)
+	draw_texture_rect(tex, Rect2(pos, img_size), false)
 
 
 func _ellipse(center: Vector2, rx: float, ry: float, color: Color) -> void:

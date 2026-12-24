@@ -52,12 +52,22 @@ func _ready() -> void:
 			"s": _rng.randf_range(0.35, 0.75), "speed": _rng.randf_range(0.05, 0.15),
 			"tex": i % 8,
 		})
+	# Moitie des rochers au sol, moitie en premier plan : repartis
+	# aleatoirement entre le bas de l'ecran et la ligne de sol.
 	for i in 20:
-		_rocks.append({
-			"x": i * 130.0 + _rng.randf_range(-30, 30),
-			"s": _rng.randf_range(0.25, 0.5),
-			"tex": _rng.randi() % 9,
-		})
+		if i < 10:
+			_rocks.append({
+				"x": i * 130.0 + _rng.randf_range(-30, 30),
+				"s": _rng.randf_range(0.25, 0.5),
+				"tex": _rng.randi() % 9, "front": false, "y": 0.0,
+			})
+		else:
+			_rocks.append({
+				"x": _rng.randf() * (ThemeMM.VIEW_W + 400.0),
+				"s": _rng.randf_range(0.5, 0.9),
+				"tex": _rng.randi() % 9, "front": true,
+				"y": _rng.randf_range(ThemeMM.GROUND_Y + 30.0, ThemeMM.VIEW_H - 70.0),
+			})
 	for i in 15:
 		_tree_textures.append(load("res://assets/arbres/arbre_%02d.png" % (i + 1)))
 	_tex_mountain_far = load("res://assets/montagnes/montagne_loin.png")
@@ -81,25 +91,25 @@ func _ready() -> void:
 			"gold": _rng.randf() < 0.22,
 		})
 	# Deuxieme plan : arbres plus petits, SOMBRES (plus sombres que les
-	# mountains), parallaxe intermediaire. Bases decalees en hauteur.
+	# mountains), parallaxe intermediaire. Bases sur la ligne de sol.
 	_period_back = ThemeMM.VIEW_W + 600.0
 	for i in 20:
 		_back_trees.append({
 			"x": _rng.randf() * _period_back,
 			"tex": _rng.randi() % _tree_textures.size(),
 			"s": _rng.randf_range(0.30, 0.55),
-			"dy": _rng.randf_range(-5.0, 25.0),
+			"dy": 0.0,
 		})
-	# Premier plan : arbres plus grands, quasi noirs, parallaxe rapide,
-	# bases variees dans la colline. Dessines dans le decor principal,
-	# donc DERRIERE le chevalier (node separe ajoute apres le background).
+	# Premier plan : arbres plus grands, quasi noirs, parallaxe rapide.
+	# Bases sur la ligne de sol. Dessines dans le decor principal,
+	# donc DERRIERE le chevalier et derriere les rochers.
 	_period_front = ThemeMM.VIEW_W + 700.0
 	for i in 12:
 		_front_trees.append({
 			"x": _rng.randf() * _period_front,
 			"tex": _rng.randi() % _tree_textures.size(),
 			"s": _rng.randf_range(0.65, 1.05),
-			"dy": _rng.randf_range(0.0, 35.0),
+			"dy": 0.0,
 		})
 
 
@@ -117,22 +127,23 @@ func _draw() -> void:
 	_draw_sky()
 	_draw_stars()
 	_draw_moon()
-	_draw_dragon()
 	_draw_clouds()
+	# Dragon toujours devant les nuages
+	_draw_dragon()
 	# Montagnes lointaines (parallaxe tres lente, grosses avec base basse)
 	_draw_mountain_texture_layer(_tex_mountain_far, 0.05, ThemeMM.GROUND_Y - 20.0, 160.0)
 	# Montagnes proches (parallaxe reduite)
 	_draw_mountain_texture_layer(_tex_mountain_near, 0.12, ThemeMM.GROUND_Y + 15.0, 240.0)
 	# Volcans dessines apres les montagnes pour rester visibles
 	_draw_volcanoes()
-	# Arbres du deuxieme plan (derriere la colline, plus sombres que les pics)
+	# Arbres des deux plans : bases sur la ligne de sol, jamais en dessous.
+	# Dessines avant le sol et les rochers : toujours derriere les rochers.
 	_draw_tree_layer(_back_trees, _period_back, 0.38, Color("#2c1c52"),
-		ThemeMM.GROUND_Y - 2.0)
+		ThemeMM.GROUND_Y)
+	_draw_tree_layer(_front_trees, _period_front, 0.60, Color("#0f0a1e"),
+		ThemeMM.GROUND_Y)
 	_draw_ground()
 	_draw_rocks()
-	# Arbres du premier plan (dans le decor principal : derriere le chevalier)
-	_draw_tree_layer(_front_trees, _period_front, 0.60, Color("#0f0a1e"),
-		ThemeMM.GROUND_Y + 6.0)
 
 
 # ---------- Ciel ----------
@@ -297,14 +308,23 @@ func _draw_grass() -> void:
 			tip]), col)
 
 
-# ---------- Rochers (sprites fournis) ----------
+# ---------- Rochers (sprites fournis, sol + premier plan) ----------
 
 func _draw_rocks() -> void:
-	var total := 20.0 * 130.0
 	for r in _rocks:
-		var x := fposmod(float(r["x"]) - scroll_x + total, total) - 80.0
 		var tex: Texture2D = _rock_textures[int(r["tex"])]
 		var size := tex.get_size() * float(r["s"])
+		var x := 0.0
+		var y := 0.0
+		if bool(r["front"]):
+			# Premier plan : parallaxe rapide, position verticale aleatoire
+			var period := ThemeMM.VIEW_W + 400.0
+			x = fposmod(float(r["x"]) - scroll_x * 1.25, period) - 200.0
+			y = float(r["y"])
+		else:
+			var total := 10.0 * 130.0
+			x = fposmod(float(r["x"]) - scroll_x + total, total) - 80.0
+			y = ThemeMM.GROUND_Y + 4.0 - size.y
 		if x < -size.x or x > ThemeMM.VIEW_W + 20.0:
 			continue
-		draw_texture_rect(tex, Rect2(x, ThemeMM.GROUND_Y + 4.0 - size.y, size.x, size.y), false)
+		draw_texture_rect(tex, Rect2(x, y, size.x, size.y), false)

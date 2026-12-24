@@ -6,10 +6,24 @@ var _screen: Control
 var _panel: Control
 var _game: GameMM
 var _current_level := 0
+var _t := 0.0
+var _floaters: Array = []
 
 
 func _ready() -> void:
 	_show_menu()
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	var i := _floaters.size() - 1
+	while i >= 0:
+		var f: Dictionary = _floaters[i]
+		if not is_instance_valid(f["label"]):
+			_floaters.remove_at(i)
+		else:
+			f["label"].position.y = float(f["base_y"]) + sin(_t * 2.2 + float(f["phase"])) * 6.0
+		i -= 1
 
 
 # ---------- Ecrans ----------
@@ -57,6 +71,13 @@ func _make_label(text: String, pos: Vector2, label_size: Vector2, font_size: int
 	return l
 
 
+func _make_float_label(text: String, pos: Vector2, label_size: Vector2, font_size: int,
+		color: Color, outline: Color, outline_size: int) -> Label:
+	var l := _make_label(text, pos, label_size, font_size, color, outline, outline_size)
+	_floaters.append({"label": l, "base_y": pos.y, "phase": randf() * TAU})
+	return l
+
+
 # ---------- Menu principal ----------
 
 func _show_menu() -> void:
@@ -75,7 +96,7 @@ func _show_menu() -> void:
 	tw.tween_property(title, "modulate", Color(1.25, 1.15, 1.45), 1.2).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(title, "modulate", Color.WHITE, 1.2).set_trans(Tween.TRANS_SINE)
 
-	var subtitle := _make_label("LA TABLE DE 6", Vector2(0, 195), Vector2(ThemeMM.VIEW_W, 70),
+	var subtitle := _make_float_label("LA TABLE DE 6", Vector2(0, 195), Vector2(ThemeMM.VIEW_W, 70),
 		54, ThemeMM.OR, Color("#92400e"), 10)
 	_screen.add_child(subtitle)
 
@@ -116,7 +137,7 @@ func _show_levels() -> void:
 	shade.size = Vector2(ThemeMM.VIEW_W, ThemeMM.VIEW_H)
 	shade.color = Color(0.04, 0.0, 0.12, 0.82)
 	_panel.add_child(shade)
-	_panel.add_child(_make_label("CHOISIS TON NIVEAU", Vector2(0, 50), Vector2(ThemeMM.VIEW_W, 60),
+	_panel.add_child(_make_float_label("CHOISIS TON NIVEAU", Vector2(0, 50), Vector2(ThemeMM.VIEW_W, 60),
 		46, ThemeMM.OR, Color("#92400e"), 8))
 	var unlocked := Store.get_unlocked()
 	var y := 140.0
@@ -129,14 +150,14 @@ func _show_levels() -> void:
 			txt += "  (verrouille)"
 		elif best > 0:
 			txt += "   -   record : %d" % best
-		var b := FancyButton.create(txt, ThemeMM.VIOLET if not locked else ThemeMM.ARMURE_FONCE,
+		var b := FancyButton.create(txt, ThemeMM.VIOLET if not locked else ThemeMM.VIOLET_NUIT,
 			Vector2(340, y), Vector2(600, 64), 30)
 		b.disabled = locked
 		if not locked:
 			b.pressed.connect(_start_level.bind(i))
 		_panel.add_child(b)
 		y += 80.0
-	var back := FancyButton.create("RETOUR", ThemeMM.ARMURE, Vector2(540, y + 6), Vector2(200, 58), 28)
+	var back := FancyButton.create("RETOUR", ThemeMM.ROSE, Vector2(540, y + 6), Vector2(200, 58), 28)
 	back.pressed.connect(_clear_panel)
 	_panel.add_child(back)
 
@@ -148,7 +169,7 @@ func _show_scores() -> void:
 	shade.size = Vector2(ThemeMM.VIEW_W, ThemeMM.VIEW_H)
 	shade.color = Color(0.04, 0.0, 0.12, 0.82)
 	_panel.add_child(shade)
-	_panel.add_child(_make_label("MEILLEURS SCORES", Vector2(0, 50), Vector2(ThemeMM.VIEW_W, 60),
+	_panel.add_child(_make_float_label("MEILLEURS SCORES", Vector2(0, 50), Vector2(ThemeMM.VIEW_W, 60),
 		46, ThemeMM.OR, Color("#92400e"), 8))
 	var y := 150.0
 	for i in ThemeMM.NIVEAUX.size():
@@ -158,7 +179,7 @@ func _show_scores() -> void:
 			Vector2(340, y), Vector2(600, 54), 32, ThemeMM.BLANC, ThemeMM.VIOLET, 6)
 		_panel.add_child(row)
 		y += 72.0
-	var back := FancyButton.create("RETOUR", ThemeMM.ARMURE, Vector2(540, y + 10), Vector2(200, 58), 28)
+	var back := FancyButton.create("RETOUR", ThemeMM.ROSE, Vector2(540, y + 10), Vector2(200, 58), 28)
 	back.pressed.connect(_clear_panel)
 	_panel.add_child(back)
 
@@ -191,13 +212,13 @@ func _show_end(victory: bool, final_score: int) -> void:
 	veil.color = Color(0.04, 0.0, 0.12, 0.72)
 	_screen.add_child(veil)
 
-	var title := _make_label("VICTOIRE !" if victory else "GAME OVER",
+	var title := _make_float_label("VICTOIRE !" if victory else "GAME OVER",
 		Vector2(0, 160), Vector2(ThemeMM.VIEW_W, 110), 90,
 		ThemeMM.OR if victory else Color("#ef4444"),
 		Color("#92400e") if victory else Color("#7f1d1d"), 14)
 	_screen.add_child(title)
 	if victory:
-		_screen.add_child(_make_label("Table de 6 maitrisee !", Vector2(0, 272),
+		_screen.add_child(_make_float_label("Table de 6 maitrisee !", Vector2(0, 272),
 			Vector2(ThemeMM.VIEW_W, 50), 36, ThemeMM.VIOLET_PALE, ThemeMM.VIOLET, 6))
 	_screen.add_child(_make_label("Score : %d" % final_score, Vector2(0, 330),
 		Vector2(ThemeMM.VIEW_W, 60), 44, ThemeMM.BLANC, ThemeMM.VIOLET, 8))
@@ -212,6 +233,6 @@ func _show_end(victory: bool, final_score: int) -> void:
 		retry.pressed.connect(_start_level.bind(_current_level))
 		_screen.add_child(retry)
 	y += 100.0
-	var menu := FancyButton.create("MENU", ThemeMM.ARMURE, Vector2(490, y), Vector2(300, 74))
+	var menu := FancyButton.create("MENU", ThemeMM.ROSE, Vector2(490, y), Vector2(300, 74))
 	menu.pressed.connect(_show_menu)
 	_screen.add_child(menu)

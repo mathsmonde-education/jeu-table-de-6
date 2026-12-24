@@ -27,7 +27,7 @@ func _ready() -> void:
 	add_theme_color_override("font_color", ThemeMM.BLANC)
 	add_theme_color_override("font_hover_color", ThemeMM.BLANC)
 	add_theme_color_override("font_pressed_color", ThemeMM.BLANC)
-	add_theme_color_override("font_disabled_color", Color(0.7, 0.7, 0.75, 0.6))
+	add_theme_color_override("font_disabled_color", Color(ThemeMM.VIOLET_PALE, 0.55))
 	pivot_offset = size / 2.0
 
 	add_theme_stylebox_override("normal", _make_style(0.0))
