@@ -77,19 +77,19 @@ func trail(pos: Vector2) -> void:
 	_add({
 		"pos": pos + Vector2(_rng.randf_range(-50, -20), _rng.randf_range(-80, -30)),
 		"vel": Vector2(_rng.randf_range(-260, -120), _rng.randf_range(-60, 60)),
-		"life": _rng.randf_range(0.4, 0.8), "size": _rng.randf_range(2, 5),
+		"life": _rng.randf_range(0.4, 0.8), "size": _rng.randf_range(1, 2.5),
 		"color": col, "gravity": 60.0, "shape": "spark", "rot": 0.0, "vr": 0.0,
 	})
 
 
-func burst(pos: Vector2, colors: Array, count: int, speed: float) -> void:
+func burst(pos: Vector2, colors: Array, count: int, speed: float, size_scale := 1.0) -> void:
 	for i in count:
 		var a := _rng.randf() * TAU
 		var s := _rng.randf_range(speed * 0.3, speed)
 		_add({
 			"pos": pos,
 			"vel": Vector2(cos(a), sin(a)) * s + Vector2(0, -100),
-			"life": _rng.randf_range(0.5, 1.1), "size": _rng.randf_range(3, 7),
+			"life": _rng.randf_range(0.5, 1.1), "size": _rng.randf_range(3, 7) * size_scale,
 			"color": colors[_rng.randi() % colors.size()], "gravity": 400.0,
 			"shape": "star" if _rng.randf() < 0.4 else "circle",
 			"rot": _rng.randf() * TAU, "vr": _rng.randf_range(-6, 6),

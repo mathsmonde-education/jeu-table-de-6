@@ -93,7 +93,7 @@ func _process(delta: float) -> void:
 	_trail_timer -= delta
 	if _trail_timer <= 0.0:
 		fx.trail(knight.position + Vector2(0, -50))
-		_trail_timer = 0.04
+		_trail_timer = 0.02
 
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta)
@@ -242,6 +242,8 @@ func _on_correct(d: AnswerDiamond) -> void:
 	questions_done += 1
 	Audio.sfx("correct")
 	fx.burst(d.position, [ThemeMM.OR, Color("#fde68a"), ThemeMM.CYAN, ThemeMM.BLANC], 30, 380.0)
+	# Particules deux fois plus petites en plus
+	fx.burst(d.position, [ThemeMM.OR, ThemeMM.CYAN, ThemeMM.BLANC], 30, 380.0, 0.5)
 	_flash = 0.25
 	_flash_max = 0.25
 	_flash_color = Color(0.98, 0.75, 0.16, 0.25)
@@ -264,6 +266,8 @@ func _on_wrong(d: AnswerDiamond) -> void:
 	Audio.sfx("wrong")
 	Audio.sfx("hit")
 	fx.burst(d.position, [Color("#ef4444"), Color("#f87171"), Color("#7f1d1d")], 24, 320.0)
+	# Particules deux fois plus petites en plus
+	fx.burst(d.position, [Color("#ef4444"), Color("#f87171")], 24, 320.0, 0.5)
 	diamonds.erase(d)
 	d.queue_free()
 	if lives <= 0:
@@ -274,6 +278,7 @@ func _on_missed() -> void:
 	combo = 0
 	for d in diamonds:
 		fx.burst(d.position, [ThemeMM.GRIS, Color("#64748b")], 6, 100.0)
+		fx.burst(d.position, [ThemeMM.GRIS, Color("#64748b")], 6, 100.0, 0.5)
 	_clear_wave()
 
 

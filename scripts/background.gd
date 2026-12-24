@@ -233,16 +233,18 @@ func _draw_volcano_at(x: float, base_y: float, s: float) -> void:
 	var size := _tex_volcano.get_size() * s
 	# Base du volcan alignee sur base_y
 	draw_texture_rect(_tex_volcano, Rect2(x - size.x / 2.0, base_y - size.y, size.x, size.y), false)
-	# Eruption et fumee procedurales au sommet (cratere en haut de la texture)
+	# Cratere en haut de la texture pour les particules
 	var crater := Vector2(x, base_y - size.y * 0.93)
-	for i in 14:
-		var pt := fposmod(_t * 0.6 + i * 0.37, 1.0)
+	# Eruption : petites particules (x4)
+	for i in 56:
+		var pt := fposmod(_t * 0.6 + i * 0.0925, 1.0)
 		var px := crater.x + sin(i * 12.9) * 30.0 * pt * s
 		var py := crater.y - pt * 180.0 * s
 		var col := ThemeMM.OR if i % 3 == 0 else (ThemeMM.ORANGE if i % 3 == 1 else ThemeMM.VIOLET_PALE)
 		draw_circle(Vector2(px, py), 4.0 * (1.0 - pt * 0.5) * s, Color(col, 1.0 - pt))
-	for i in 5:
-		var pt := fposmod(_t * 0.25 + i * 0.2, 1.0)
+	# Fumee : nuages (x4)
+	for i in 20:
+		var pt := fposmod(_t * 0.25 + i * 0.05, 1.0)
 		draw_circle(Vector2(crater.x + sin(i * 7.0 + _t) * 40.0 * pt * s, crater.y - 20.0 * s - pt * 200.0 * s),
 			(30.0 + pt * 50.0) * s, Color(0.30, 0.11, 0.58, (1.0 - pt) * 0.25))
 
