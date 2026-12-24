@@ -142,6 +142,7 @@ func _update_player(delta: float) -> void:
 	knight.position = Vector2(PLAYER_X, player_y)
 	knight.on_ground = on_ground
 	knight.gliding = gliding
+	knight.air_phase = 0 if on_ground else (-1 if player_vy < 0.0 else 1)
 	knight.run_cycle = run_cycle
 	knight.invincible = invincible
 

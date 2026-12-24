@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://3oc6mww0i8vn"
-path="res://.godot/imported/chevalier.png-443af9fd44c46fa039cc6f435ee9001c.ctex"
+uid="uid://cfj86qwwfotry"
+path="res://.godot/imported/course_1.png-6c0d566fc11033991725640260a820e9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/decors/chevalier.png"
-dest_files=["res://.godot/imported/chevalier.png-443af9fd44c46fa039cc6f435ee9001c.ctex"]
+source_file="res://assets/decors/course_1.png"
+dest_files=["res://.godot/imported/course_1.png-6c0d566fc11033991725640260a820e9.ctex"]
 
 [params]
 
